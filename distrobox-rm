@@ -323,7 +323,9 @@ cleanup_exports()
 
 			printf "Removing exported app %s...\n" "${app}"
 			rm -f "${file}"
-			find "${HOME}/.local/share/icons" -name "${icon}.*" -delete
+			# Extract icon name without path and extension to find matching icons to delete
+			icon_name="$(basename "${icon}")"
+			find "${HOME}/.local/share/icons" -name "${icon_name%.*}.*" -delete
 		fi
 	done
 	unset IFS
