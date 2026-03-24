@@ -323,7 +323,29 @@ cleanup_exports()
 
 			printf "Removing exported app %s...\n" "${app}"
 			rm -f "${file}"
-			find "${HOME}/.local/share/icons" -name "${icon}.*" -delete
+			# Handle both absolute paths (like /run/host/...) and simple icon names
+			# If icon is an absolute path, convert /run/host prefix to host's perspective
+			case "${icon}" in
+				/run/host/*)
+					# Convert /run/host/PATH to PATH in host's filesystem
+					icon_path="${icon#/run/host}"
+					;;
+				/*)
+					# Other absolute paths, use as-is
+					icon_path="${icon}"
+					;;
+				*)
+					# Simple icon name, look it up in icons directory
+					icon_path="${HOME}/.local/share/icons/${icon}"
+					;;
+			esac
+			# If the icon file exists, delete it and its variants
+			if [ -e "${icon_path}" ]; then
+				icon_basename="$(basename "${icon_path}")"
+				icon_name="${icon_basename%.*}"
+				icon_dir="$(dirname "${icon_path}")"
+				find "${icon_dir}" -name "${icon_name}.*" -delete 2>/dev/null || :
+			fi
 		fi
 	done
 	unset IFS
