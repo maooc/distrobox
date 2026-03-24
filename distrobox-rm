@@ -323,7 +323,17 @@ cleanup_exports()
 
 			printf "Removing exported app %s...\n" "${app}"
 			rm -f "${file}"
-			find "${HOME}/.local/share/icons" -name "${icon}.*" -delete
+			# Handle icon deletion based on Icon= format:
+			# - Icon name (e.g., "firefox"): use find to search in icons directory
+			# - Absolute path (e.g., "/home/user/.local/share/icons/xxx.png"): delete directly
+			# - /run/host/... path: convert to actual path and delete
+			if case "${icon}" in "/"*) true ;; *) false ;; esac; then
+				# Convert /run/host/... paths to actual paths
+				icon_path="$(printf "%s" "${icon}" | sed "s|/run/host/[^/]*/|${HOME}/|")"
+				rm -f "${icon_path}" 2> /dev/null || :
+			else
+				find "${HOME}/.local/share/icons" -name "${icon}.*" -delete 2> /dev/null || :
+			fi
 		fi
 	done
 	unset IFS
